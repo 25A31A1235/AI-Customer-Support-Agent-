@@ -1,0 +1,88 @@
+from fastapi import FastAPI
+from pydantic import BaseModel
+import re
+
+app = FastAPI(title="AI Customer Support Agent")
+
+
+# -----------------------------
+# Knowledge Base
+# -----------------------------
+
+knowledge_base = {
+    "shipping": "Standard shipping usually takes 3 to 5 business days.",
+    "track": "You can track your order using the tracking number sent to your email.",
+    "cancel": "You can cancel your order before it is shipped. Please provide your order number.",
+    "refund": "Customers can request a refund within 30 days of receiving the product.",
+    "contact": "You can contact our support team through the customer-support portal.",
+    "payment": "We accept credit cards, debit cards, UPI, and online payment methods.",
+    "return": "Products can be returned within 30 days if they meet our return policy."
+}
+
+
+# -----------------------------
+# Request Model
+# -----------------------------
+
+class ChatRequest(BaseModel):
+    message: str
+
+
+# -----------------------------
+# Simple AI Search
+# -----------------------------
+
+def find_answer(message):
+
+    message = message.lower()
+
+    keywords = {
+        "shipping": ["shipping", "delivery", "arrive", "deliver"],
+        "track": ["track", "tracking", "where", "location"],
+        "cancel": ["cancel", "cancellation"],
+        "refund": ["refund", "money back"],
+        "contact": ["contact", "support", "agent"],
+        "payment": ["payment", "pay", "upi", "card"],
+        "return": ["return", "replace", "replacement"]
+    }
+
+    for category, words in keywords.items():
+
+        for word in words:
+
+            if re.search(r"\b" + re.escape(word) + r"\b", message):
+                return knowledge_base[category]
+
+    return (
+        "I'm sorry, I couldn't find an answer to your question. "
+        "Please contact a human support agent for further assistance."
+    )
+
+
+# -----------------------------
+# API Endpoints
+# -----------------------------
+
+@app.get("/")
+def home():
+
+    return {
+        "message": "AI Customer Support Agent is running"
+    }
+
+
+@app.post("/chat")
+def chat(request: ChatRequest):
+
+    answer = find_answer(request.message)
+
+    return {
+        "question": request.message,
+        "answer": answer
+    }
+
+
+# -----------------------------
+# Run:
+# uvicorn main:app --reload
+# -----------------------------
